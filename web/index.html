@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THRIVE Library Guide</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#dde3ea; --brand:#1f6f5c; --bg:#f6f8fa; --warn:#8a5a00; --err:#a32020; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 16px; }
+  nav { display:flex; gap:8px; margin-bottom:16px; }
+  nav button { border:1px solid var(--line); background:#fff; padding:8px 14px; border-radius:8px; cursor:pointer; font:inherit; }
+  nav button[aria-selected="true"] { background:var(--brand); color:#fff; border-color:var(--brand); }
+  form.search { display:flex; gap:8px; } input[type=text], input[type=url], textarea, select {
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  textarea { min-height:84px; resize:vertical; }
+  button.primary { background:var(--brand); color:#fff; border:0; padding:10px 18px; border-radius:8px; font:inherit; cursor:pointer; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; cursor:pointer; font:inherit; font-size:.9rem; }
+  .chip[aria-pressed="true"] { background:#e4f2ee; border-color:var(--brand); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:12px 0; }
+  .card.exact { border:2px solid var(--brand); } .badge { display:inline-block; font-size:.75rem; background:var(--brand); color:#fff; padding:2px 8px; border-radius:999px; margin-bottom:6px; }
+  .card h3 { margin:0 0 4px; font-size:1.05rem; } .meta { color:var(--muted); font-size:.85rem; }
+  .why { margin:8px 0; } .notice { padding:10px 12px; border-radius:8px; background:#fff7e6; color:var(--warn); margin:12px 0; }
+  .info { padding:10px 12px; border-radius:8px; background:#fff; border:1px solid var(--line); margin:12px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; } .err { color:var(--err); font-size:.85rem; margin-top:4px; }
+  .findings li { margin:4px 0; } details { margin-top:8px; } .fb button { border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; margin-right:6px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>THRIVE Library Guide</h1>
+  <p class="sub">Find resources in the THRIVE Central Florida literature review. Answers come only from the library.</p>
+  <nav role="tablist">
+    <button role="tab" id="tab-search" aria-selected="true">Search</button>
+    <button role="tab" id="tab-submit" aria-selected="false">Submit an article</button>
+  </nav>
+
+  <section id="pane-search">
+    <form class="search" id="searchForm">
+      <input type="text" id="q" placeholder="e.g. resources on senior loneliness" aria-label="Search the library" maxlength="300">
+      <button class="primary" type="submit">Search</button>
+    </form>
+    <div class="chips" id="areas" aria-label="Filter by THRIVE area"></div>
+    <div class="chips" id="starters"></div>
+    <div id="results" aria-live="polite"></div>
+  </section>
+
+  <section id="pane-submit" hidden>
+    <p class="sub">Every field is required. Your entry is checked automatically, then reviewed by a THRIVE team member before it appears in search.</p>
+    <form id="submitForm" novalidate></form>
+    <div id="submitResult" aria-live="polite"></div>
+  </section>
+</main>
+<script>
+const API = (window.THRIVE_API || "").replace(/\/$/, "");
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) { if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); }
+  for (const kid of kids.flat()) if (kid != null) n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return n;
+};
+const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : null;
+const STARTERS = ["What resources are out there for affordable housing?", "Programs that help children get ready for kindergarten",
+  "How can nonprofits improve civic engagement?", "Mental health services in Central Florida"];
+const selected = new Set();
+
+function show(tab) {
+  const search = tab === "search";
+  $("pane-search").hidden = !search; $("pane-submit").hidden = search;
+  $("tab-search").setAttribute("aria-selected", search); $("tab-submit").setAttribute("aria-selected", !search);
+}
+$("tab-search").onclick = () => show("search"); $("tab-submit").onclick = () => show("submit");
+
+async function loadAreas() {
+  const { areas } = await (await fetch(API + "/api/areas")).json();
+  $("areas").replaceChildren(...areas.map((a) => {
+    const b = el("button", { class: "chip", type: "button", "aria-pressed": "false" }, a);
+    b.onclick = () => { selected.has(a) ? selected.delete(a) : selected.add(a); b.setAttribute("aria-pressed", selected.has(a)); if ($("q").value.trim()) runSearch(); };
+    return b;
+  }));
+  const submitSel = el("select", { id: "f-categories", multiple: "", size: "5" }, areas.map((a) => el("option", { value: a }, a)));
+  window.__areaSelect = submitSel; buildSubmitForm();
+}
+$("starters").replaceChildren(...STARTERS.map((s) => el("button", { class: "chip", type: "button", onclick: () => { $("q").value = s; runSearch(); } }, s)));
+
+function card(h) {
+  const url = safeUrl(h.link);
+  const title = url ? el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, h.title) : el("span", {}, h.title, " ", el("em", { class: "meta" }, "(link unavailable)"));
+  const fb = el("div", { class: "fb" }, el("button", { type: "button", title: "Helpful", onclick: (e) => rate(h, "up", e.target) }, "👍"),
+    el("button", { type: "button", title: "Not helpful", onclick: (e) => rate(h, "down", e.target) }, "👎"));
+  return el("div", { class: "card" + (h.exact ? " exact" : "") },
+    h.exact ? el("span", { class: "badge" }, "Exact match") : null,
+    el("h3", {}, title),
+    el("div", { class: "meta" }, [h.authors, (h.categories || []).join(", ")].filter(Boolean).join(" · ")),
+    h.exact ? null : el("p", { class: "why" }, el("strong", {}, "Why it matched (" + h.matched_field + "): "), h.snippet),
+    el("details", {}, el("summary", {}, "Full summary"), el("p", {}, h.main_idea),
+      ...[["Problems", h.problems], ["Solutions", h.solutions], ["How to apply", h.implement]].filter(([, t]) => t).map(([l, t]) => el("p", {}, el("strong", {}, l + ": "), t))),
+    fb);
+}
+async function rate(h, rating, btn) {
+  await fetch(API + "/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: $("q").value, article_id: h.id, rating }) });
+  btn.parentElement.replaceChildren("Thanks for the feedback!");
+}
+async function runSearch() {
+  const q = $("q").value.trim(); const box = $("results");
+  if (!q) { box.replaceChildren(); return; }
+  const params = new URLSearchParams({ q }); selected.forEach((a) => params.append("area", a));
+  const r = await fetch(API + "/api/search?" + params);
+  if (r.status === 429) { box.replaceChildren(el("div", { class: "notice" }, "Too many searches. Please wait a moment and try again.")); return; }
+  const data = await r.json();
+  const nodes = [];
+  if (data.status !== "ok") nodes.push(el("div", { class: "info" }, data.message));
+  else {
+    if (data.low_confidence) nodes.push(el("div", { class: "notice" }, data.message));
+    nodes.push(el("h2", {}, data.hits.length + " matching " + (data.hits.length === 1 ? "resource" : "resources")), ...data.hits.map(card));
+  }
+  box.replaceChildren(...nodes);
+}
+$("searchForm").onsubmit = (e) => { e.preventDefault(); runSearch(); };
+
+const FIELDS = [["title", "Title", "text"], ["link", "Link to the source (https://…)", "url"], ["authors", "Authors / organization", "text"],
+  ["main_idea", "Main idea", "textarea"], ["problems", "Problems identified", "textarea"], ["solutions", "Solutions identified", "textarea"],
+  ["implement", "How to apply", "textarea"]];
+function buildSubmitForm() {
+  const f = $("submitForm");
+  const rows = FIELDS.flatMap(([id, label, type]) => [el("label", { for: "f-" + id }, label),
+    type === "textarea" ? el("textarea", { id: "f-" + id }) : el("input", { id: "f-" + id, type }), el("div", { class: "err", id: "e-" + id })]);
+  rows.push(el("label", { for: "f-categories" }, "THRIVE area(s) (hold Ctrl/Cmd to pick several)"), window.__areaSelect, el("div", { class: "err", id: "e-categories" }),
+    el("label", { for: "f-submitter" }, "Your email (so we can reach you)"), el("input", { id: "f-submitter", type: "text" }),
+    el("p", {}, el("button", { class: "primary", type: "submit" }, "Submit for review")));
+  f.replaceChildren(...rows);
+}
+$("submitForm").onsubmit = async (e) => {
+  e.preventDefault();
+  document.querySelectorAll(".err").forEach((n) => (n.textContent = ""));
+  const body = Object.fromEntries(FIELDS.map(([id]) => [id, $("f-" + id).value]));
+  body.categories = [...$("f-categories").selectedOptions].map((o) => o.value); body.submitter = $("f-submitter").value;
+  const r = await fetch(API + "/api/submissions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const out = $("submitResult");
+  if (r.status === 201) { const d = await r.json(); out.replaceChildren(el("div", { class: "info" }, "Thank you! Your article was submitted for review (reference " + d.id + ")."));
+    $("submitForm").reset(); return; }
+  if (r.status === 429) { out.replaceChildren(el("div", { class: "notice" }, "Too many submissions from this connection. Please try again later.")); return; }
+  const d = await r.json(); const fs = (d.detail && d.detail.findings) || [];
+  const general = [];
+  fs.filter((x) => x.severity === "error").forEach((x) => { const t = x.field && $("e-" + x.field); if (t) t.textContent = x.message; else general.push(x.message); });
+  out.replaceChildren(el("div", { class: "notice" }, "This entry can't be accepted yet. Please fix the highlighted fields.", general.length ? el("ul", { class: "findings" }, general.map((m) => el("li", {}, m))) : null));
+};
+loadAreas();
+</script>
+</body>
+</html>
