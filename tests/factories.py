@@ -20,9 +20,10 @@ def sub(**kw) -> Submission:
 
 
 def rec(status=Status.PUBLISHED, **kw) -> Record:
+    rid = kw.pop("id", None)
     s = sub(**kw)
     return Record(
-        id=kw.get("id") or base_id(s.title, s.link, s.authors), title=s.title, link=s.link,
+        id=rid or base_id(s.title, s.link, s.authors), title=s.title, link=s.link,
         authors=s.authors, main_idea=s.main_idea, problems=s.problems, solutions=s.solutions,
         implement=s.implement, categories=list(s.categories), status=status, submitter=s.submitter,
     )
