@@ -1,6 +1,15 @@
 # plan.md — THRIVE Chatbot v2
 
-Status: **planning. Nothing is implemented.** Written Dec 2, 2026. Items marked **DECIDE** need the owner's call.
+Status (Dec 2, 2026): **first prototype built** — Layer 1 validation, Layer 2 review workflow + store, exact-match-first retrieval, golden-set gate, FastAPI backend, minimal web UI. Items marked **DECIDE** still need the owner's call.
+
+| Plan item | State |
+|---|---|
+| Layer 1 checks + duplicate matrix (sections 3) | Built and tested (`validate.py`, `normalize.py`) |
+| Layer 2 review, roles, no self-review (section 4) | Built (`workflow.py`, `store.py`); auth is static tokens, needs real SSO |
+| Storage (section 5) | In-memory + JSON; Sheet/Airtable adapter not built |
+| Exact match first + gate (section 6) | Built; lexical baseline recorded; **semantic baseline not yet recorded** |
+| UI (section 7) | Minimal vanilla page in `web/`; React widget not built |
+| Hosting / rate limits | Rate limits + CORS built; Cloud Run deploy not done |
 
 ## 1. Goals
 1. Let anyone submit literature-review entries without letting bad data in.

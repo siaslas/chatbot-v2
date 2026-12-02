@@ -1,6 +1,6 @@
 # CLAUDE.md — THRIVE Chatbot v2
 
-Guidance for Claude (and humans) working in this repo. **Status: planning only. No implementation has started; see `plan.md`.** Do not scaffold or write application code until the owner says to begin.
+Guidance for Claude (and humans) working in this repo. **Status: first prototype built (validation, review workflow, retrieval, API, minimal UI). See `plan.md` for the roadmap and `README.md` to run it.**
 
 ## What this project is
 A chatbot for the THRIVE Central Florida literature review library. It answers "What resources are out there for ___?" using **only** library articles, always with links. v2 adds (1) open submissions from the public, gated by automated checks and an internal human review, and (2) stronger retrieval guarantees. v1 lives in `thrive-chatbot` (Python 3.11, Chroma + MiniLM, BM25 hybrid search, Streamlit).
@@ -44,7 +44,15 @@ No general-knowledge answers. If nothing relevant is found, say so and suggest r
 - Stdlib-first for validation logic so it runs anywhere.
 
 ## Commands
-None yet. Add real commands here as they are created (tests, eval gate, run server).
+```bash
+pip install -e ".[api,dev]"                          # Python >= 3.10 (v1 used 3.11)
+python -m pytest -q                                  # 72 tests, ~2 s
+python scripts/reliability_gate.py                   # golden-query gate; exit 1 on any regression
+python scripts/reliability_gate.py --semantic        # same, with the MiniLM embedder (pip install -e ".[semantic]")
+python scripts/reliability_gate.py --update-baseline --note "why"   # owner-approved baseline change only
+THRIVE_REVIEWER_TOKEN=... THRIVE_ADMIN_TOKEN=... PYTHONPATH=src uvicorn thrive_v2.api:app_factory --factory
+```
+Run the gate (and tests) before every PR that touches data, ingestion, ids, search, thresholds, or prompts. `--semantic` must be run (and its baseline recorded) on a machine that can download the model.
 
 ## Key facts
 - Source sheet: "Thrive Literature Review [Live]". Columns: Link, Title, Authors, MainIdea, Problems, Solutions, THRIVE, Implement.
