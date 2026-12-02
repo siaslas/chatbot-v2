@@ -22,8 +22,10 @@ LOW_CONFIDENCE_SEMANTIC = 0.50
 RRF_K = 60
 
 ABOUT_PATTERN = re.compile(
-    r"^\s*(hi|hello|hey|help|what is (the )?thrive|what is this|how (do|does) (i|this|it)|how to use|"
-    r"what can you do|who are you)\b", re.I)
+    r"^\s*(hi|hello|hey|help)\W*$|"                       # a bare greeting, not "help with eviction"
+    r"^\s*(what is (the )?thrive|what is this( library| site| chatbot)?|how to use|what can you do|who are you)\b|"
+    r"^\s*how (do|does) (i|this|it|the (chatbot|library|site))\s+(use|work|search|ask|start)\b|"
+    r"\b(key|main|major)\b.*\b(areas|topics|themes|categories|subjects)\b.*\b(library|cover|covered|contain)", re.I)
 ABOUT_TEXT = (
     "THRIVE Central Florida is a collaboration between the Central Florida Foundation and Florida "
     "Community Innovation. This library holds reviewed policy articles and case studies in five areas: "
@@ -109,7 +111,7 @@ class Searcher:
             Hit(rec, kind, score=1.0, coverage=1.0, matched_field="Title", snippet=rec.title, via=["exact"])
             for rec, kind in find_exact(query, self.records)
         ]
-        if not exact and ABOUT_PATTERN.match(query):
+        if not exact and ABOUT_PATTERN.search(query):
             return SearchResult("about", [], ABOUT_TEXT)
         exact_ids = {h.record.id for h in exact}
 

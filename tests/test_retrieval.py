@@ -103,3 +103,17 @@ def test_embedder_path_fuses_semantic_hits(monkeypatch):
     s = Searcher(corpus(), embedder=Fake())
     res = s.search("support for elderly people")       # no shared words with the article text
     assert res.status == "ok" and res.hits[0].record.id == "b" and "semantic" in res.hits[0].via
+
+
+def test_exact_tolerates_dropped_ampersand_and_the():
+    s = Searcher(corpus())
+    assert s.search("eviction health").hits[0].kind == "exact_title"
+    assert s.search("Business of Childcare and Early Learning in Orange County").exact_hits
+
+
+def test_about_pattern_only_for_real_help_questions():
+    s = Searcher(corpus())
+    for q in ["hi", "Hello!", "what can you do", "how do I use this", "What are the key policy focus areas covered in this library?"]:
+        assert s.search(q).status == "about", q
+    for q in ["How do I bake sourdough bread at home?", "help with eviction", "how does eviction affect families"]:
+        assert s.search(q).status != "about", q

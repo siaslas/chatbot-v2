@@ -12,6 +12,11 @@ from ..models import Record
 from ..normalize import canonical_source, normalize_text, valid_url
 
 MIN_TITLE_WORDS_CONTAINED = 3
+_DROP = {"and", "the"}  # people often type "Eviction Health" for "Eviction & Health"
+
+
+def _key(text: str) -> str:
+    return " ".join(w for w in normalize_text(text).split() if w not in _DROP)
 MIN_TITLE_SHARE_OF_QUERY = 0.35
 
 
@@ -35,16 +40,16 @@ def find_exact(query: str, records: Iterable[Record]) -> list[tuple[Record, str]
             if src and src == canonical_source(r.link):
                 add(r, "exact_url")
 
-    nq = normalize_text(q)
+    nq = _key(q)
     if not nq:
         return out
     for r in records:
-        if normalize_text(r.title) == nq:
+        if _key(r.title) == nq:
             add(r, "exact_title")
     padded = f" {nq} "
     contained = []
     for r in records:
-        nt = normalize_text(r.title)
+        nt = _key(r.title)
         if nt and len(nt.split()) >= MIN_TITLE_WORDS_CONTAINED and f" {nt} " in padded \
                 and len(nt) / len(nq) >= MIN_TITLE_SHARE_OF_QUERY:
             contained.append((len(nt), r))

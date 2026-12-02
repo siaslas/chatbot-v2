@@ -1,0 +1,24 @@
+{
+  "lexical": {
+    "metrics": {
+      "recall_at_5": 0.76,
+      "mrr": 0.7,
+      "exact_at_1": 1.0,
+      "shared_title_ok": 1.0,
+      "no_match_accuracy": 0.8889,
+      "about_ok": 1.0,
+      "self_title_exact": 1.0
+    },
+    "counts": {
+      "recall_at_5": 25,
+      "mrr": 25,
+      "exact_at_1": 6,
+      "shared_title_ok": 7,
+      "no_match_accuracy": 9,
+      "about_ok": 3,
+      "self_title_exact": 451
+    },
+    "golden_rows": 50,
+    "note": "Lexical+exact baseline (no embedder; MiniLM cannot be downloaded in the build sandbox). Known misses: 5 paraphrase queries (older adults/seniors, overweight/obesity, place of residence) and 'weather tomorrow'. Thresholds were NOT tuned to the golden set; fixes were bug fixes (about-pattern, exact-title tolerance). Record the semantic baseline with --semantic on a machine that can load the model."
+  }
+}
