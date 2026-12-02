@@ -4,7 +4,9 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
+from collections import Counter
 from difflib import SequenceMatcher
+from functools import lru_cache
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 PLACEHOLDERS = {
@@ -27,10 +29,20 @@ _TRACKING = {"fbclid", "gclid", "ref", "usp", "source", "mc_cid", "mc_eid", "igs
 _GDRIVE_ID = re.compile(r"/(?:file|document|spreadsheets|presentation|forms)/d/([\w-]+)")
 
 
-def normalize_text(value: object) -> str:
-    s = unicodedata.normalize("NFKC", str(value or "")).lower().replace("&", " and ")
+@lru_cache(maxsize=50_000)
+def _norm(raw: str) -> str:
+    s = unicodedata.normalize("NFKC", raw).lower().replace("&", " and ")
     s = re.sub(r"[^\w\s]", " ", s)
     return re.sub(r"\s+", " ", s).strip()
+
+
+def normalize_text(value: object) -> str:
+    return _norm(str(value or ""))
+
+
+@lru_cache(maxsize=50_000)
+def _words(norm: str) -> Counter:
+    return Counter(norm.split())
 
 
 def is_placeholder(value: object) -> bool:
@@ -110,6 +122,23 @@ def similarity(a: object, b: object) -> float:
     if sm.real_quick_ratio() < 0.5 or sm.quick_ratio() < 0.5:
         return sm.quick_ratio() if sm.quick_ratio() < 0.5 else 0.5
     return sm.ratio()
+
+
+def is_similar(a: object, b: object, threshold: float) -> bool:
+    """True if the texts' similarity() is at least `threshold`, without paying for a full diff on
+    obviously different texts. The length bound is exact; the word-overlap prefilter only skips
+    pairs that share well under 60% of their words, which cannot be near-identical."""
+    a, b = normalize_text(a), normalize_text(b)
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    if 2 * min(len(a), len(b)) / (len(a) + len(b)) < threshold:  # SequenceMatcher.ratio upper bound
+        return False
+    wa, wb = _words(a), _words(b)
+    if sum((wa & wb).values()) / max(sum(wa.values()), sum(wb.values())) < 0.6:
+        return False
+    return SequenceMatcher(None, a, b, autojunk=False).ratio() >= threshold
 
 
 def base_id(title: str, link: str, authors: str = "") -> str:

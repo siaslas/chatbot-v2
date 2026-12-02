@@ -13,8 +13,8 @@ from .models import Finding, Record, Severity, Status, Submission
 from .normalize import (
     canonical_source,
     is_placeholder,
+    is_similar,
     normalize_text,
-    similarity,
     split_categories,
     valid_url,
 )
@@ -97,8 +97,8 @@ def _check_duplicates(sub: Submission, existing: Iterable[Record], res: Validati
         same_title = t == normalize_text(rec.title)
         same_source = bool(src) and src == canonical_source(rec.link)
         rec_full = " ".join([rec.main_idea, rec.problems, rec.solutions])
-        same_summary = max(similarity(sub.main_idea, rec.main_idea), similarity(full, rec_full)) >= SUMMARY_SAME
-        near_title = (not same_title) and similarity(sub.title, rec.title) >= TITLE_NEAR
+        same_summary = is_similar(sub.main_idea, rec.main_idea, SUMMARY_SAME) or is_similar(full, rec_full, SUMMARY_SAME)
+        near_title = (not same_title) and is_similar(sub.title, rec.title, TITLE_NEAR)
         who = f"'{rec.title}' ({rec.id}, {rec.status.value})"
 
         if same_source and same_summary:
