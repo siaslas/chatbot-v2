@@ -19,6 +19,6 @@
       "self_title_exact": 451
     },
     "golden_rows": 50,
-    "note": "Lexical+exact baseline (no embedder; MiniLM cannot be downloaded in the build sandbox). Known misses: 5 paraphrase queries (older adults/seniors, overweight/obesity, place of residence) and 'weather tomorrow'. Thresholds were NOT tuned to the golden set; fixes were bug fixes (about-pattern, exact-title tolerance). Record the semantic baseline with --semantic on a machine that can load the model."
+    "note": "Lexical+exact baseline (no embedder; MiniLM cannot be downloaded in the build sandbox). Known misses: 6 paraphrase queries (older adults/seniors, overweight/obesity, place of residence) and 'weather tomorrow'. Thresholds were NOT tuned to the golden set; fixes were bug fixes (about-pattern, exact-title tolerance). Record the semantic baseline with --semantic on a machine that can load the model."
   }
 }

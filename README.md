@@ -30,7 +30,7 @@ Env vars: `THRIVE_REVIEWER_TOKEN`, `THRIVE_ADMIN_TOKEN` (review endpoints are di
 | Same-title distinct articles both returned as exact | 7 / 7 pairs |
 | Existing articles resubmitted unchanged → blocked as duplicate | 384 / 384 |
 | Resubmitted with upper-cased title, dropped words, tracking params → blocked | 383 / 384 |
-| Genuinely new article falsely blocked | 0 (sample) |
+| Genuinely new article falsely blocked | 0 of 1 test article (too few to claim a rate) |
 | Validation time against 451 articles | ~17 ms (was 2.75 s) |
 | Lexical-only recall@5 on paraphrased questions | 0.76 (19 / 25) |
 | Lexical-only correct "no match" | 8 / 9 |
