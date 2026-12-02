@@ -1,0 +1,15 @@
+[project]
+name = "thrive-v2"
+version = "0.0.1"
+description = "THRIVE literature chatbot v2: gated submissions + reliable retrieval"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+api = ["fastapi", "uvicorn", "httpx"]
+semantic = ["sentence-transformers", "numpy"]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
